@@ -15,6 +15,9 @@ const { pipeline } = require("@xenova/transformers");
 const wavefile = require("wavefile");
 const { generateXML, parseFrameRate } = require("./generateXML.js");
 let duration = 0;
+let calcDuration = 0;
+let fps = 0;
+
 ipcMain.handle("get-video-duration", async (event, filePath) => {
   return new Promise((resolve, reject) => {
     ffmpeg.ffprobe(filePath, (err, metadata) => {
@@ -36,11 +39,12 @@ ipcMain.handle("get-ffmpeg-path", async () => {
     ffmpeg.setFfprobePath(ffprobeStatic.path);
     console.log("TEST PATH", ffprobeStatic, ffmpeg);
     if (ffmpegPath) {
-      //console.log("RESOLVED");
+      console.log("FFMPEG PATH RESOLVED", ffmpegPath);
       resolve(ffmpegPath);
+    } else {
+      console.log("FFMPEG PATH REJECTED");
+      reject(undefined);
     }
-    // console.log("REJECTED");
-    reject(undefined);
   });
 });
 
@@ -113,7 +117,7 @@ ipcMain.handle(
       });
 
       processor.on("close", () => {
-        sampleData = dataOutput;
+        fps = parseFrameRate(dataOutput);
         for (const lines of dataOutput.split("\n")) {
           //If any silence is detected
           const silenceDuration = lines.match(/silence_duration: (\d+\.?\d*)/);
@@ -162,6 +166,8 @@ ipcMain.handle(
 
       processor.on("close", () => {
         const silences = [];
+        fps = parseFrameRate(dataOutput);
+        calcDuration = parseDuration(dataOutput);
 
         let currentStart = null;
 
@@ -203,19 +209,12 @@ function getSilences(dataOutput, currentStart, silences) {
 }
 
 ipcMain.handle("trim-video", (event, silences, dataOutput, filePath) => {
-  console.log(silences, dataOutput, filePath, "HOW MANY");
+  console.log(silences, fps, filePath, calcDuration, duration, "HOW MANY");
   const outputDir = path.join(path.dirname(filePath), "clips");
-  const durationInSeconds = parseDuration(dataOutput);
-  const keepRanges = getKeepRanges(silences, durationInSeconds);
-  const fps = parseFrameRate(dataOutput);
+  //const durationInSeconds = parseDuration(dataOutput);
+  const keepRanges = getKeepRanges(silences, calcDuration);
   const videoInfo = { width: 3840, height: 2160 };
-  const xml = generateXML(
-    keepRanges,
-    filePath,
-    fps,
-    durationInSeconds,
-    videoInfo,
-  );
+  const xml = generateXML(keepRanges, filePath, fps, calcDuration, videoInfo);
   //console.log(xml);
   fs.writeFileSync(
     path.join(path.dirname(filePath), "choppedSequence.xml"),
@@ -397,17 +396,10 @@ function getKeepRanges(silences, duration) {
 function trimVideo(silences, dataOutput, filePath) {
   console.log(silences, dataOutput, filePath, typeof filePath, "HEY");
   const outputDir = path.join(path.dirname(filePath), "clips");
-  const durationInSeconds = parseDuration(dataOutput);
-  const keepRanges = getKeepRanges(silences, duration);
-  const fps = parseFrameRate(dataOutput);
+  // const durationInSeconds = parseDuration(dataOutput);
+  const keepRanges = getKeepRanges(silences, calcDuration);
   const videoInfo = { width: 3840, height: 2160 };
-  const xml = generateXML(
-    keepRanges,
-    filePath,
-    fps,
-    durationInSeconds,
-    videoInfo,
-  );
+  const xml = generateXML(keepRanges, filePath, fps, calcDuration, videoInfo);
   console.log(xml);
   fs.writeFileSync(
     path.join(path.dirname(filePath), "choppedSequence.xml"),

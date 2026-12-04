@@ -13,7 +13,7 @@ function App() {
   const modes = ["Silence Detection", "Audio Transcription"];
 
   useEffect(() => {
-    console.log(transcribedText, "uPDATED");
+    console.log(transcribedText, "UPDATED");
   }, [transcribedText]);
 
   function handleClick(item) {

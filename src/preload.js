@@ -4,17 +4,17 @@ const { webUtils } = require("electron");
 
 contextBridge.exposeInMainWorld("electronAPI", {
   getVideoDuration: (filePath) => {
-    ipcRenderer.invoke("get-video-duration", filePath);
+    return ipcRenderer.invoke("get-video-duration", filePath);
   },
   getFileBaseName: (sourcePath) => {
-    ipcRenderer.invoke("get-base-name", sourcePath);
+    return ipcRenderer.invoke("get-base-name", sourcePath);
   },
 
   getFilePath: (selectedFile) => {
     return webUtils.getPathForFile(selectedFile);
   },
   getFfmpegPath: () => {
-    ipcRenderer.invoke("get-ffmpeg-path");
+    return ipcRenderer.invoke("get-ffmpeg-path");
   },
 
   runTranscriber: (selectedFilePath, timestamp) => {

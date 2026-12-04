@@ -8,44 +8,54 @@ let isDialogOpen = false;
 
 const Renderer = forwardRef(
   ({ mode, setTranscribedText, transcribedText, setFileName }, ref) => {
-    const [isDisabled, setIsDisabled] = useState(false);
+    const [isFileInputDisabled, setisFileInputDisabled] = useState(false);
     const fileInputRef = useRef(null);
-    const transText = [...transcribedText];
+    const [outputLog, setOutputLog] = useState(null);
+    const transcribedTextArray = [...transcribedText];
     const [filePath, setFilePath] = useState("");
     const [fileEventItem, setFileEventItem] = useState("");
     const [currentFile, setCurrentFile] = useState("");
     const [silenceDb, setSilenceDb] = useState(-30);
-
     let sampleData = "";
 
-    useEffect(() => {
-      console.log("PATH", filePath);
-      console.log(transcribedText);
-    }, [transcribedText]);
-
-    useEffect(() => {
-      if (currentFile !== "") {
-        processFile(fileEventItem);
+    function getFilePath(selectedFile) {
+      if (selectedFile != null) {
+        return selectedFile.path;
       }
-    }, [filePath]);
+    }
 
     async function fileChanged(fileEvent) {
       const selectedFile = fileEvent.target.files[0];
       setCurrentFile(selectedFile);
-      console.log("SL", selectedFile);
+      console.log("Selected file: ", selectedFile);
+
       if (!selectedFile) {
-        console.log("canceled");
+        console.log("file canceled");
         return;
       }
 
+      //File configuration
       setFileEventItem(fileEvent.target);
       setFileName(selectedFile.name);
-      console.log("FILENAME", selectedFile);
-
-      const outputLog = document.getElementById("outputLog");
-      setFilePath(await window.electronAPI.getFilePath(selectedFile));
-      setIsDisabled(true);
+      setFilePath(await window.electronAPI.getFilePath(selectedFile)); //Invokes file processing via useEffect
+      setisFileInputDisabled(true);
     }
+
+    useEffect(() => {
+      const isSelectedFileEmpty = currentFile === "";
+      if (!isSelectedFileEmpty) {
+        processFile(fileEventItem);
+      }
+    }, [filePath]);
+
+    useEffect(() => {
+      setOutputLog(document.getElementById("outputLog"));
+    });
+    //Temporary
+    useEffect(() => {
+      console.log("PATH:", filePath);
+      console.log(transcribedText);
+    }, [transcribedText]);
 
     useImperativeHandle(ref, () => ({
       extractSilences,
@@ -54,6 +64,7 @@ const Renderer = forwardRef(
     async function processFile(fileEvent) {
       console.log(transcribedText);
       outputLog.textContent = "running...";
+
       const ffmpegPath = await window.electronAPI.getFfmpegPath();
       const duration = await window.electronAPI.getVideoDuration(filePath);
 
@@ -135,15 +146,15 @@ const Renderer = forwardRef(
               //   typeof nextChunk !== "undefined"
               //     ? nextChunk.timestamp[0]
               //     : textItem.endPoint - 0.3;
-              transText.push(...transcribedText, textItem);
-              console.log(transText);
+              transcribedTextArray.push(...transcribedText, textItem);
+              console.log(transcribedTextArray);
               continue;
               // if (
               //   nextTextStartPoint === textItem.endPoint ||
               //   textItem.endPoint > nextTextStartPoint
               // ) {
-              //   transText.push(...transcribedText, textItem);
-              //   console.log(transText);
+              //   transcribedTextArray.push(...transcribedText, textItem);
+              //   console.log(transcribedTextArray);
               //   continue;
               // }
               //console.log("processor", textItem.endPoint, nextTextStartPoint);
@@ -159,7 +170,7 @@ const Renderer = forwardRef(
               //   // identifyGap,
               // );
 
-              // transText.push(textItem, silenceItem);
+              // transcribedTextArray.push(textItem, silenceItem);
 
               //   //  console.log(identifyGap);
               //   // if (identifyGap) {
@@ -183,8 +194,8 @@ const Renderer = forwardRef(
               startPoint: silence.startPoint,
               endPoint: silence.endPoint,
             };
-            transText.push(silenceItem);
-            console.log(transText, "TRANSTEXT");
+            transcribedTextArray.push(silenceItem);
+            console.log(transcribedTextArray, "transcribedTextArray");
           }
         }
         resolve();
@@ -192,17 +203,17 @@ const Renderer = forwardRef(
 
       const result = await processAudio;
       console.log("FINISHED");
-      setTranscribedText(transText);
+      setTranscribedText(transcribedTextArray);
     }
 
     return (
       <label className="file-input-container ">
         <input
-          disabled={isDisabled}
+          disabled={isFileInputDisabled}
           onChange={fileChanged}
           ref={fileInputRef}
           type="file"
-          className="sr-only"
+          className=""
           id="fileInput"
           accept=".mp4"
         />

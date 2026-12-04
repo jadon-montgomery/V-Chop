@@ -41,10 +41,10 @@ export function generateXML(
 
   for (const range of keepRanges) {
     //Duration of each clip
-    const startRangeFPS = Math.round(range.start * fps);
-    const endRangeFPS = Math.round(range.end * fps);
+    const startRangeFPS = Math.round(range.startPoint * fps);
+    const endRangeFPS = Math.round(range.endPoint * fps);
     const sequenceStartFPS = durationFPS;
-    const fullRangeFPS = Math.round((range.end - range.start) * fps);
+    const fullRangeFPS = Math.round((range.endPoint - range.startPoint ) * fps);
     const pproTicksPerFrameInput = pproTicksPerFrame * startRangeFPS;
     const pproTicksPerFrameOutput = pproTicksPerFrame * endRangeFPS;
 
