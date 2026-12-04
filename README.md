@@ -1,5 +1,5 @@
 # V-Chop
-Project Video Slicer is an app that chops up your video clips in seconds!
+Project V-Chop is an app that chops up your video clips in seconds!
 
 # Chopping modes
 ## Silence Detection
@@ -9,4 +9,4 @@ Project Video Slicer is an app that chops up your video clips in seconds!
 - This mode takes a hybrid approach. It uses **silence detection** to locate all gaps of silence in your clip and follows up with Whisper AI to provide you with a complete speech-to-text transcription of your video's audio contents.
 
 # Platforms
-Project Video Slicer is only available for Windows 64-bit
+Project V-Chop is only available for Windows 64-bit
