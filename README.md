@@ -1,4 +1,4 @@
-# Video Slicer
+# V-Chop
 Project Video Slicer is an app that chops up your video clips in seconds!
 
 # Chopping modes
